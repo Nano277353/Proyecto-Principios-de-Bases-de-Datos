@@ -1,0 +1,369 @@
+--Equipo:
+--Jesus Leonardo Jimenez Gonzalez - 735817
+-- Emiliano Ramirez Gonzalez - 736987
+-- Israel Treviño Leyva - 744747
+-- Jose Pablo Rodriguez Garza - 735883
+
+CREATE DATABASE EXAMEN_PROYECTO3P;
+GO
+
+USE EXAMEN_PROYECTO3P;
+GO
+
+-- Tabla Zona con validaciones y defaults
+CREATE TABLE [Zona] (
+  [ID_Zona] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Ingresos_Medios] DECIMAL(10,2) NOT NULL CONSTRAINT CK_Ingresos_Positivos CHECK (Ingresos_Medios >= 0),
+  [Criminalidad] DECIMAL(4,2) NOT NULL CONSTRAINT DF_Criminalidad DEFAULT 0 
+    CONSTRAINT CK_Criminalidad_Rango CHECK (Criminalidad BETWEEN 0 AND 100)
+);
+GO
+
+-- Tabla ServidorPublico
+CREATE TABLE [ServidorPublico] (
+  [ID_Servidor] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Apellido] VARCHAR(255) NOT NULL
+);
+GO
+
+-- Tabla ServidoresPorZona
+CREATE TABLE [ServidoresPorZona] (
+  [ID_Servidor] INT NOT NULL,
+  [ID_Zona] INT NOT NULL,
+  CONSTRAINT FK_ServidoresPorZona_Servidor FOREIGN KEY ([ID_Servidor]) REFERENCES [ServidorPublico] ([ID_Servidor]),
+  CONSTRAINT FK_ServidoresPorZona_Zona FOREIGN KEY ([ID_Zona]) REFERENCES [Zona] ([ID_Zona]),
+  CONSTRAINT PK_ServidoresPorZona PRIMARY KEY ([ID_Servidor], [ID_Zona])
+);
+GO
+
+-- Tabla Negocio
+CREATE TABLE [Negocio] (
+  [ID_Negocio] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [ID_Zona] INT NOT NULL,
+  CONSTRAINT FK_Negocio_Zona FOREIGN KEY ([ID_Zona]) REFERENCES [Zona] ([ID_Zona])
+);
+GO
+
+-- Tabla Inversionista
+CREATE TABLE [Inversionista] (
+  [ID_Inversionista] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Apellido] VARCHAR(255) NOT NULL
+);
+GO
+
+-- Tabla InversionistasPorZona
+CREATE TABLE [InversionistasPorZona] (
+  [ID_Inversionista] INT NOT NULL,
+  [ID_Zona] INT NOT NULL,
+  CONSTRAINT FK_InversionistasPorZona_Inversionista FOREIGN KEY ([ID_Inversionista]) REFERENCES [Inversionista] ([ID_Inversionista]),
+  CONSTRAINT FK_InversionistasPorZona_Zona FOREIGN KEY ([ID_Zona]) REFERENCES [Zona] ([ID_Zona]),
+  CONSTRAINT PK_InversionistasPorZona PRIMARY KEY ([ID_Inversionista], [ID_Zona])
+);
+GO
+
+-- Tabla Limites
+CREATE TABLE [Limites] (
+  [ID_Limite] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Coordenadas] VARCHAR(MAX) NULL -- Para almacenar datos geográficos
+);
+GO
+
+-- Tabla LimitesDeZona
+CREATE TABLE [LimitesDeZona] (
+  [ID_Limite] INT NOT NULL,
+  [ID_Zona] INT NOT NULL,
+  CONSTRAINT FK_LimitesDeZona_Limite FOREIGN KEY ([ID_Limite]) REFERENCES [Limites] ([ID_Limite]),
+  CONSTRAINT FK_LimitesDeZona_Zona FOREIGN KEY ([ID_Zona]) REFERENCES [Zona] ([ID_Zona]),
+  CONSTRAINT PK_LimitesDeZona PRIMARY KEY ([ID_Limite], [ID_Zona])
+);
+GO
+
+-- Tabla Edificio con validaciones y defaults
+CREATE TABLE [Edificio] (
+  [ID_Edificio] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Direccion_Edificio] VARCHAR(255) NOT NULL,
+  [Size] DECIMAL(10,2) NOT NULL CONSTRAINT CK_Tamano_Edificio CHECK (Size > 0),
+  [Renovaciones] INT NOT NULL CONSTRAINT DF_Renovaciones DEFAULT 0 
+    CONSTRAINT CK_Renovaciones_Positivas CHECK (Renovaciones >= 0),
+  [Reparaciones] INT NOT NULL CONSTRAINT DF_Reparaciones DEFAULT 0 
+    CONSTRAINT CK_Reparaciones_Positivas CHECK (Reparaciones >= 0),
+  [Instalacion_Discapacitados] BIT NOT NULL CONSTRAINT DF_Instalacion_Discapacitados DEFAULT 0,
+  [ID_Zona] INT NOT NULL,
+  CONSTRAINT FK_Edificio_Zona FOREIGN KEY ([ID_Zona]) REFERENCES [Zona] ([ID_Zona])
+);
+GO
+
+-- Tabla Propietario
+CREATE TABLE [Propietario] (
+  [ID_Propietario] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Apellido] VARCHAR(255) NOT NULL,
+  [Telefono] VARCHAR(20) NULL CONSTRAINT CK_Telefono_Valido 
+    CHECK (Telefono LIKE '+[0-9]%' OR Telefono LIKE '[0-9]%')
+);
+GO
+
+-- Tabla PropietariosDeEdificio
+CREATE TABLE [PropietariosDeEdificio] (
+  [ID_Propietario] INT NOT NULL,
+  [ID_Edificio] INT NOT NULL,
+  [Fecha_Adquisicion] DATE NULL CONSTRAINT DF_Fecha_Adquisicion DEFAULT GETDATE(),
+  [Porcentaje_Propiedad] DECIMAL(5,2) NULL CONSTRAINT CK_Porcentaje_Propiedad 
+    CHECK (Porcentaje_Propiedad BETWEEN 0 AND 100),
+  CONSTRAINT FK_PropietariosDeEdificio_Propietario FOREIGN KEY ([ID_Propietario]) REFERENCES [Propietario] ([ID_Propietario]),
+  CONSTRAINT FK_PropietariosDeEdificio_Edificio FOREIGN KEY ([ID_Edificio]) REFERENCES [Edificio] ([ID_Edificio]),
+  CONSTRAINT PK_PropietariosDeEdificio PRIMARY KEY ([ID_Propietario], [ID_Edificio])
+);
+GO
+
+-- Tabla Hipotecario
+CREATE TABLE [Hipotecario] (
+  [ID_Hipotecario] INT PRIMARY KEY IDENTITY(1, 1),
+  [Nombre] VARCHAR(255) NOT NULL,
+  [Apellido] VARCHAR(255) NOT NULL,
+  [Institucion] VARCHAR(255) NOT NULL
+);
+GO
+
+-- Tabla HipotecariosDeEdificio
+CREATE TABLE [HipotecariosDeEdificio] (
+  [ID_Hipotecario] INT NOT NULL,
+  [ID_Edificio] INT NOT NULL,
+  [Fecha_Hipoteca] DATE NULL CONSTRAINT DF_Fecha_Hipoteca DEFAULT GETDATE(),
+  [Monto] DECIMAL(12,2) NULL CONSTRAINT CK_Monto_Positivo CHECK (Monto >= 0),
+  CONSTRAINT FK_HipotecariosDeEdificio_Hipotecario FOREIGN KEY ([ID_Hipotecario]) REFERENCES [Hipotecario] ([ID_Hipotecario]),
+  CONSTRAINT FK_HipotecariosDeEdificio_Edificio FOREIGN KEY ([ID_Edificio]) REFERENCES [Edificio] ([ID_Edificio]),
+  CONSTRAINT PK_HipotecariosDeEdificio PRIMARY KEY ([ID_Hipotecario], [ID_Edificio])
+);
+GO
+
+-- Tabla Departamento con validaciones y defaults
+CREATE TABLE [Departamento] (
+  [ID_Departamento] INT PRIMARY KEY IDENTITY(1, 1),
+  [ID_Edificio] INT NOT NULL,
+  [Tipo] VARCHAR(255) NOT NULL,
+  [Size] DECIMAL(10,2) NOT NULL CONSTRAINT CK_Tamano_Departamento CHECK (Size > 10),
+  [Recamaras] INT NOT NULL CONSTRAINT DF_Recamaras DEFAULT 1 
+    CONSTRAINT CK_Recamaras_Positivas CHECK (Recamaras >= 0),
+  [Banos] INT NOT NULL CONSTRAINT DF_Banos DEFAULT 1 
+    CONSTRAINT CK_Banos_Positivos CHECK (Banos >= 0),
+  [CocinaOComedor] BIT NOT NULL CONSTRAINT DF_CocinaOComedor DEFAULT 1,
+  [Direccion] VARCHAR(255) NOT NULL,
+  [Ocupado] BIT NOT NULL CONSTRAINT DF_Ocupado DEFAULT 0,
+  [Cantidad_Personas] INT NOT NULL CONSTRAINT DF_Cantidad_Personas DEFAULT 0 
+    CONSTRAINT CK_Cantidad_Personas CHECK (Cantidad_Personas >= 0),
+  [Extra] VARCHAR(255) NULL,
+  CONSTRAINT FK_Departamento_Edificio FOREIGN KEY ([ID_Edificio]) REFERENCES [Edificio] ([ID_Edificio])
+);
+GO
+
+CREATE PROCEDURE sp_PoblarZonas
+AS
+BEGIN
+    DELETE FROM Zona;
+    
+    INSERT INTO Zona (Nombre, Ingresos_Medios, Criminalidad) VALUES
+    ('Centro Histórico', 18500.00, 15.25),
+    ('Zona Norte', 22000.00, 12.75),
+    ('Zona Sur', 14500.00, 28.50),
+    ('Zona Este', 19800.00, 18.25),
+    ('Zona Oeste', 16700.00, 22.75),
+    ('Jardines del Valle', 24000.00, 10.50),
+    ('Colinas del Sol', 15800.00, 25.25),
+    ('Rincón del Lago', 20500.00, 14.75),
+    ('Vista Hermosa', 17500.00, 20.50),
+    ('Paseo de los Álamos', 23000.00, 11.25);
+    
+END;
+GO
+CREATE PROCEDURE sp_PoblarServidoresPublicos
+AS
+BEGIN
+    DELETE FROM ServidoresPorZona;
+    DELETE FROM ServidorPublico;
+    
+    INSERT INTO ServidorPublico (Nombre, Apellido) VALUES
+    ('Juan Carlos', 'Martínez'),
+    ('María Elena', 'González'),
+    ('Luis Fernando', 'Rodríguez'),
+    ('Ana Patricia', 'López'),
+    ('Carlos Alberto', 'Pérez'),
+    ('Sofía Alejandra', 'García'),
+    ('José Antonio', 'Sánchez'),
+    ('Laura Isabel', 'Ramírez'),
+    ('Francisco Javier', 'Torres'),
+    ('Gabriela Beatriz', 'Flores');
+    
+    INSERT INTO ServidoresPorZona (ID_Servidor, ID_Zona) VALUES
+    (1, 1), (2, 1), (3, 2), (4, 2), (5, 3),
+    (6, 3), (7, 4), (8, 4), (9, 5), (10, 5);
+
+END;
+GO
+
+CREATE PROCEDURE sp_PoblarInversionistas
+AS
+BEGIN
+    DELETE FROM InversionistasPorZona;
+    DELETE FROM Inversionista;
+    
+    INSERT INTO Inversionista (Nombre, Apellido) VALUES
+    ('Roberto Carlos', 'Mendoza'),
+    ('Patricia Adriana', 'Silva'),
+    ('Fernando José', 'Vargas'),
+    ('Diana Carolina', 'Ortega'),
+    ('Ricardo Alfonso', 'Castro'),
+    ('Alejandra Beatriz', 'Ríos'),
+    ('Oscar Eduardo', 'Guerrero'),
+    ('Lucía Fernanda', 'Morales'),
+    ('Arturo Alejandro', 'Campos'),
+    ('Verónica Elizabeth', 'Núñez');
+    
+    INSERT INTO InversionistasPorZona (ID_Inversionista, ID_Zona) VALUES
+    (1, 1), (2, 2), (3, 3), (4, 4), (5, 5),
+    (6, 6), (7, 7), (8, 8), (9, 9), (10, 10);
+  
+END;
+GO
+
+CREATE PROCEDURE sp_PoblarEdificios
+AS
+BEGIN
+    DELETE FROM Edificio;
+    
+    INSERT INTO Edificio (Nombre, Direccion_Edificio, Size, Renovaciones, Reparaciones, Instalacion_Discapacitados, ID_Zona) VALUES
+    ('Torres del Centro', 'Av. Principal 123', 2500.50, 2, 1, 1, 1),
+    ('Residencial Norte', 'Calle 45 Norte 678', 1800.75, 1, 0, 1, 2),
+    ('Conjunto Sur', 'Diagonal Sur 321', 2200.25, 3, 2, 0, 3),
+    ('Edificio Este', 'Carrera 10 Este 456', 1950.00, 0, 1, 1, 4),
+    ('Complejo Oeste', 'Transversal 8 Oeste 789', 2100.50, 2, 3, 0, 5),
+    ('Jardines Valle', 'Calle Jardines 101', 2300.75, 1, 0, 1, 6),
+    ('Colinas del Sol', 'Av. Sol 202', 1750.25, 0, 2, 0, 7),
+    ('Rincón del Lago', 'Calle Lago 303', 2450.00, 3, 1, 1, 8),
+    ('Vista Hermosa', 'Av. Vista 404', 1900.50, 1, 0, 0, 9),
+    ('Álamos Residencial', 'Calle Álamos 505', 2250.75, 2, 1, 1, 10);
+    
+   
+END;
+GO
+
+CREATE PROCEDURE sp_PoblarPropietarios
+AS
+BEGIN
+    DELETE FROM PropietariosDeEdificio;
+    DELETE FROM Propietario;
+    
+    INSERT INTO Propietario (Nombre, Apellido, Telefono) VALUES
+    ('Carlos Andrés', 'Gómez', '+525512345678'),
+    ('María Fernanda', 'Hernández', '+525598765432'),
+    ('Jorge Luis', 'Díaz', '+525555551234'),
+    ('Ana Victoria', 'Moreno', '+525566667890'),
+    ('Pedro Pablo', 'Reyes', '+525577778901'),
+    ('Lucía Margarita', 'Castaño', '+525588889012'),
+    ('Miguel Ángel', 'Suárez', '+525599990123'),
+    ('Sandra Milena', 'Jiménez', '+525510101234'),
+    ('Raúl Eduardo', 'Medina', '+525521212345'),
+    ('Carolina Alejandra', 'Parra', '+525532323456');
+    
+    INSERT INTO PropietariosDeEdificio (ID_Propietario, ID_Edificio, Fecha_Adquisicion, Porcentaje_Propiedad) VALUES
+    (1, 1, '2020-01-15', 100.00),
+    (2, 2, '2019-05-20', 100.00),
+    (3, 3, '2021-03-10', 60.00),
+    (4, 3, '2021-03-10', 40.00),
+    (5, 4, '2018-11-05', 100.00),
+    (6, 5, '2020-07-30', 50.00),
+    (7, 5, '2020-07-30', 50.00),
+    (8, 6, '2019-09-12', 100.00),
+    (9, 7, '2022-02-18', 75.00),
+    (10, 7, '2022-02-18', 25.00);
+   
+END;
+GO
+
+CREATE PROCEDURE sp_PoblarDepartamentos
+AS
+BEGIN
+    DELETE FROM Departamento;
+    
+    INSERT INTO Departamento (ID_Edificio, Tipo, Size, Recamaras, Banos, CocinaOComedor, Direccion, Ocupado, Cantidad_Personas, Extra) VALUES
+    -- Edificio 1 (2 departamentos)
+    (1, 'Apartamento', 75.50, 2, 1, 1, 'Torres del Centro - Apt 101', 1, 3, 'Vista a la ciudad'),
+    (1, 'Loft', 45.25, 1, 1, 1, 'Torres del Centro - Apt 102', 0, 0, 'Estudio amplio'),
+    
+    -- Edificio 2 (2 departamentos)
+    (2, 'Apartamento', 70.25, 2, 1, 1, 'Residencial Norte - Apt 101', 1, 2, NULL),
+    (2, 'Apartamento', 85.50, 3, 2, 1, 'Residencial Norte - Apt 102', 1, 4, 'Armarios empotrados'),
+    
+    -- Continuar con los demás edificios...
+    (3, 'Apartamento', 65.00, 1, 1, 1, 'Conjunto Sur - Apt 101', 1, 1, NULL),
+    (3, 'Loft', 55.50, 1, 1, 1, 'Conjunto Sur - Apt 102', 0, 0, NULL),
+    
+    (4, 'Apartamento', 80.00, 2, 1, 1, 'Edificio Este - Apt 101', 1, 2, 'Balcón'),
+    (4, 'Penthouse', 120.00, 3, 2, 1, 'Edificio Este - PH 201', 1, 4, 'Terraza'),
+    
+    (5, 'Apartamento', 75.75, 2, 1, 1, 'Complejo Oeste - Apt 101', 1, 3, NULL),
+    (5, 'Apartamento', 90.25, 3, 2, 1, 'Complejo Oeste - Apt 201', 1, 5, 'Vista al parque'),
+    
+    -- Edificio 10 (2 departamentos)
+    (10, 'Apartamento', 78.50, 2, 1, 1, 'Álamos Residencial - Apt 101', 1, 2, NULL),
+    (10, 'Penthouse', 110.75, 3, 2, 1, 'Álamos Residencial - PH 301', 1, 4, 'Terraza con jacuzzi');
+    
+   
+END;
+GO
+
+CREATE PROCEDURE sp_PoblarNegocios
+AS
+BEGIN
+    DELETE FROM Negocio;
+    
+    INSERT INTO Negocio (Nombre, ID_Zona) VALUES
+    ('Supermercado Central', 1),
+    ('Farmacia Norte', 2),
+    ('Tienda Sur', 3),
+    ('Restaurante Este', 4),
+    ('Cafetería Oeste', 5),
+    ('Gimnasio Valle', 6),
+    ('Lavandería Sol', 7),
+    ('Papelería Lago', 8),
+    ('Taller Vista', 9),
+    ('Florería Álamos', 10);
+    
+END;
+GO
+
+EXEC sp_PoblarZonas;
+EXEC sp_PoblarServidoresPublicos;
+EXEC sp_PoblarInversionistas;
+EXEC sp_PoblarEdificios;
+EXEC sp_PoblarPropietarios;
+EXEC sp_PoblarNegocios;
+EXEC sp_PoblarDepartamentos;
+
+GO
+
+-- Ver conteo de registros por tabla
+SELECT 'Zona' AS Tabla, COUNT(*) AS Registros FROM Zona
+UNION ALL
+SELECT 'ServidorPublico', COUNT(*) FROM ServidorPublico
+UNION ALL
+SELECT 'ServidoresPorZona', COUNT(*) FROM ServidoresPorZona
+UNION ALL
+SELECT 'Inversionista', COUNT(*) FROM Inversionista
+UNION ALL
+SELECT 'InversionistasPorZona', COUNT(*) FROM InversionistasPorZona
+UNION ALL
+SELECT 'Edificio', COUNT(*) FROM Edificio
+UNION ALL
+SELECT 'Propietario', COUNT(*) FROM Propietario
+UNION ALL
+SELECT 'PropietariosDeEdificio', COUNT(*) FROM PropietariosDeEdificio
+UNION ALL
+SELECT 'Departamento', COUNT(*) FROM Departamento;
+GO

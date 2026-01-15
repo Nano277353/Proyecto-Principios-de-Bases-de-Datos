@@ -1,0 +1,237 @@
+--Equipo:
+--Jesus Leonardo Jimenez Gonzalez - 735817
+-- Emiliano Ramirez Gonzalez - 736987
+-- Israel Treviño Leyva - 744747
+-- Jose Pablo Rodriguez Garza - 735883
+
+--1 vista con mínimo 2 tablas relacionadas 
+USE EXAMEN_PROYECTO3P;
+GO
+
+CREATE VIEW Info_Negocio_Zona AS
+SELECT n.Nombre AS Nombre_Negocio, n.ID_Negocio, z.Nombre AS Nombre_Zona, z.Ingresos_Medios
+FROM ZONA z 
+JOIN Negocio n ON z.ID_Zona = n.ID_Zona;
+GO
+
+SELECT * FROM Info_Negocio_Zona
+GO
+
+-- 1 procedimiento con la vista que utilice between 
+CREATE PROCEDURE Seleccion_Zonas
+    @n1 DECIMAL(10,2),
+    @n2 DECIMAL(10,2)
+AS
+BEGIN
+    SELECT Nombre_Negocio, Nombre_Zona
+    FROM Info_Negocio_Zona
+    WHERE Ingresos_Medios BETWEEN @n1 AND @n2;
+END;
+GO
+
+EXEC Seleccion_Zonas @n1 = 15000.00, @n2 = 30000.00;
+GO
+
+--1 procedimiento con la vista que utilice like 
+
+CREATE PROCEDURE Seleccion_Nombres_Zonas_Negocios_1
+    @n1 VARCHAR(20)
+AS
+BEGIN
+    SELECT Nombre_Negocio, Nombre_Zona
+    FROM Info_Negocio_Zona
+    WHERE Nombre_Negocio LIKE @n1 + '%';
+    END;
+GO
+
+EXEC Seleccion_Nombres_Zonas_Negocios_1 @n1 = 'S';
+GO
+
+-- 1 procedimiento con la vista que utilice funciones (sum, max, etc) y group by. 
+CREATE PROCEDURE sp_Estadistica_Por_Zona
+AS
+BEGIN
+    SELECT 
+        Nombre_Zona,
+        COUNT(*) AS Total_Negocios,
+        SUM(Ingresos_Medios) AS Total_Ingresos,
+        AVG(Ingresos_Medios) AS Promedio_Ingresos,
+        MAX(Ingresos_Medios) AS Maximo_Ingreso,
+        MIN(Ingresos_Medios) AS Minimo_Ingreso
+    FROM Info_Negocio_Zona
+    GROUP BY Nombre_Zona;
+END;
+GO
+
+EXEC sp_Estadistica_Por_Zona;
+GO
+
+--1 subconsulta en un procedimiento 
+CREATE PROCEDURE sp_Negocios_Exitosos
+AS
+BEGIN
+    SELECT Nombre_Negocio, Ingresos_Medios
+    FROM Info_Negocio_Zona
+    WHERE Ingresos_Medios > (
+        SELECT AVG(Ingresos_Medios) FROM Info_Negocio_Zona
+    );
+END;
+GO
+
+EXEC sp_Negocios_Exitosos;
+GO
+-- 1 procedimiento que regrese algún valor mayor y a que dato pertenece (regresa datos del edificio mas grande)
+
+CREATE PROCEDURE sp_ObtenerEdificioMasGrande
+AS
+BEGIN
+    DECLARE @MaxSize DECIMAL(10,2);
+    DECLARE @NombreEdificio NVARCHAR(100);
+    
+    SELECT @MaxSize = MAX(Size) FROM Edificio;
+    
+    SELECT TOP 1 @NombreEdificio = e.Nombre
+    FROM Edificio e
+    WHERE e.Size = @MaxSize;
+    
+    SELECT 
+        e.ID_Edificio,
+        e.Nombre AS NombreEdificio,
+        e.Size AS MetrosCuadrados,
+        e.Direccion_Edificio,
+        z.Nombre AS Zona,
+        z.Ingresos_Medios,
+        z.Criminalidad
+    FROM Edificio e
+    JOIN Zona z ON e.ID_Zona = z.ID_Zona
+    WHERE e.Size = @MaxSize;
+    
+    SELECT CONCAT('El edificio encontrado más grande es: ', @NombreEdificio, ' y mide: ', @MaxSize, ' m²') AS InformacionAdicional;
+END;
+GO
+
+ EXEC sp_ObtenerEdificioMasGrande;
+ GO
+
+ --1 procedimiento que reciba como parámetros algunos valores y los inserte en una tabla 
+
+CREATE PROCEDURE sp_CrearNuevoNegocio
+    @NombreNegocio VARCHAR(255),
+    @NombreZona VARCHAR(255)
+AS  
+BEGIN
+    DECLARE @IDZona INT;
+   
+    IF NOT EXISTS (SELECT 1 FROM Zona WHERE Nombre = @NombreZona)
+    BEGIN
+        PRINT 'Error:' + @NombreZona + 'no existe';
+        RETURN;
+    END
+    
+    SELECT @IDZona = ID_Zona FROM Zona WHERE Nombre = @NombreZona;
+   
+    INSERT INTO Negocio (Nombre, ID_Zona)
+    VALUES (@NombreNegocio, @IDZona);
+       
+    PRINT 'Negocio ' + @NombreNegocio + 'creado exitosamente en la zona ' + @NombreZona;
+END;
+GO
+
+EXEC sp_CrearNuevoNegocio 'Walmart', 'Jardines del Valle';
+GO
+
+ --1 procedimiento que reciba algunos parámetros y modifique valores de alguna tabla
+ CREATE PROCEDURE sp_Cambiar_servidor_zona 
+  @nombre_servidor VARCHAR(255),
+  @nombre_zona VARCHAR(255)
+AS
+BEGIN
+  DECLARE @id_serv INT, @id_zona INT;
+  
+  IF NOT EXISTS (SELECT 1 FROM Zona WHERE Nombre = @nombre_zona)
+  BEGIN
+    PRINT 'Error: La zona' + @nombre_zona + ' no existe';
+    RETURN;
+  END
+  
+  SELECT @id_zona = ID_Zona FROM Zona WHERE Nombre = @nombre_zona;
+
+  IF NOT EXISTS (SELECT 1 FROM ServidorPublico WHERE Nombre = @nombre_servidor)
+  BEGIN
+    PRINT 'Error: El servidor' + @nombre_servidor + ' no existe';
+    RETURN;
+  END
+
+  SELECT @id_serv = ID_Servidor FROM ServidorPublico WHERE Nombre = @nombre_servidor;
+
+  UPDATE ServidoresPorZona
+  SET ID_Zona = @id_zona
+  WHERE ID_Servidor = @id_serv;
+  
+  PRINT 'Servidor "' + @nombre_servidor + '" asignado exitosamente a la zona "' + @nombre_zona + '"';
+END;
+GO
+
+EXEC sp_Cambiar_servidor_zona 'Juan Carlos', 'Vista Hermosa';
+GO
+
+-- 1 procedimiento que reciba un parámetro y elimine algún dato de una tabla
+
+create PROCEDURE sp_Borrar_negocio 
+  @nombre_negocio VARCHAR(255),
+  @nombre_zona VARCHAR(255)
+AS
+BEGIN
+  DECLARE @idZona INT;
+
+  IF NOT EXISTS (SELECT 1 FROM Zona WHERE Nombre = @nombre_zona)
+  BEGIN
+    PRINT 'Error: La zona ' + @nombre_zona + ' no existe';
+    RETURN;
+  END;
+  
+  SELECT @idZona = ID_Zona FROM Zona WHERE Nombre = @nombre_zona;
+
+  IF NOT EXISTS (
+    SELECT 1 
+    FROM Negocio 
+    WHERE Nombre = @nombre_negocio AND ID_Zona = @idZona
+  )
+  BEGIN
+    PRINT 'Error: El negocio ' + @nombre_negocio + '" no existe en la zona "' + @nombre_zona + '"';
+    RETURN;
+  END;
+
+  DELETE FROM Negocio
+  WHERE Nombre = @nombre_negocio AND ID_Zona = @idZona;
+
+  PRINT 'Negocio "' + @nombre_negocio + '" eliminado correctamente de la zona "' + @nombre_zona + '"';
+END;
+GO
+
+EXEC sp_Borrar_negocio 'Walmart','Jardines del Valle'
+GO
+
+--1 procedimiento que reciba un valor y regrese algún resultado
+CREATE PROCEDURE sp_ObtenerRenovacionesEdificio
+    @NombreEdificio VARCHAR(255)
+AS
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM Edificio WHERE Nombre = @NombreEdificio)
+    BEGIN
+        RETURN -1; 
+    END
+    
+    DECLARE @Renovaciones INT;
+    
+    SELECT @Renovaciones = Renovaciones 
+    FROM Edificio 
+    WHERE Nombre = @NombreEdificio;
+    
+    RETURN @Renovaciones; 
+END
+GO
+
+DECLARE @Resultado INT;
+EXEC @Resultado = sp_ObtenerRenovacionesEdificio 'Conjunto Sur';
+SELECT @Resultado AS TotalRenovaciones;
