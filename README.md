@@ -4,7 +4,7 @@ Proyecto final de mi clase de principios de base de datos, colaboré junto a mi 
 Este proyecto se realizó con el objetivo de simular un entorno donde una base de datos sea requerida, no solo para almacenar datos, sino para facilitar la consulta y modificación de los mismos, permitiendo el análisis de estos y acciones acorde.
 
 ## Metodología
-**Herramientas/Tecnologías uasadas**: 
+**Herramientas/Tecnologías usadas**: 
 - SQL Server
 - dbdiagram
   
